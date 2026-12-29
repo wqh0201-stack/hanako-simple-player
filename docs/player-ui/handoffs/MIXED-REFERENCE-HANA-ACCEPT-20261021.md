@@ -37,7 +37,7 @@
 
 ## 运行时包
 
-`/Volumes/SSD/hanadesk/OH-媒体库/小花音乐播放器/混合歌单代餐试用-1003131817/hanako-simple-player`
+`/Volumes/SSD/hanadesk/OH-媒体库/06-界面与产品研究/小花音乐播放器/混合歌单代餐试用-1003131817/hanako-simple-player`
 
 共34个文件、1,643,398字节；同级`package-sha256.json`记录逐文件hash。显式复制manifest/index/package/LICENSE/README、assets/lib/ui整包及5个运行时工具；不含测试、文档、OH-Works或符号链接。manifest与1815逐字节一致，无新增权限、域名或依赖。
 
