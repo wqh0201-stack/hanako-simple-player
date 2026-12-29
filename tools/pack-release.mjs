@@ -36,6 +36,7 @@ const EXCLUDE = new Set([
   ".backups",
   ".impeccable", // 本地评审工具产物，非运行时
   "docs", // 54MB 设计稿 + 交接文档
+  ".hana", // Hana 本地 worktree / UI 快照（193MB），非运行时
   "node_modules",
   "dist",
   "dist-release",
@@ -51,7 +52,7 @@ const EXCLUDE = new Set([
 ]);
 
 /** 包里绝对不允许出现的顶层名 —— 防的是 EXCLUDE 漏登记（包打出来才发现就晚了）。 */
-const FORBIDDEN_IN_PACKAGE = ["OH-Works", "docs", "tools/fixtures", ".impeccable", ".git"];
+const FORBIDDEN_IN_PACKAGE = ["OH-Works", "docs", "tools/fixtures", ".impeccable", ".git", ".hana"];
 
 /**
  * tools/ 不能整目录排除：里面混着两种东西——
@@ -309,8 +310,8 @@ function main() {
     return;
   }
 
-  const zip = fs.readdirSync(outDir).find((f) => f.endsWith(".zip"));
-  if (zip) {
+  const zip = `app-${id}-${manifest.version}.zip`;
+  if (fs.existsSync(path.join(outDir, zip))) {
     const size = fs.statSync(path.join(outDir, zip)).size;
     console.log(`[pack-release] 产物：${path.join(outDir, zip)}（${(size / 1024 / 1024).toFixed(2)} MB）`);
   }

@@ -36,16 +36,42 @@ const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hap-be-'));
 /* 网络探针：playlist 路由会先问 Meting 节点拿曲目、再（仅 netease）问网易云官方
  * 拿歌单真名。这里把 ctx.network.fetch 换成可控的假实现，按 URL 分流，并记录调用。 */
 let netCalls = [];
+// 非 null 时模拟 /api/v6/playlist/detail 的官方歌单响应（默认回未登录，走 Meting 降级）。
+let officialPlaylist = null;
+// 默认 Meting 歌单节点返回的曲目数；个别用例可临时调大来测「两边取较长者」。
+let metingListTracks = 1;
+// 官方歌单截断后补齐曲目详情（v3 song/detail）的失败开关。
+let songDetailFails = false;
 const netFetch = async (url) => {
   netCalls.push(url);
-  if (url.includes('music.163.com/api/v6/playlist/detail')) {
+  if (url.includes('music.163.com/api/v3/song/detail')) {
+    if (songDetailFails) return { ok: false, status: 500, json: async () => ({ code: 500 }) };
+    const c = new URL(url).searchParams.get('c');
+    const ids = JSON.parse(c || '[]').map((x) => x.id);
+    // 倒序回，验证实现按 trackIds 顺序重排而不是信响应顺序。
     return {
       ok: true,
       json: async () => ({
         code: 200,
-        playlist: { name: 'Can_0201喜欢的音乐', creator: { nickname: 'Can_0201' }, coverImgUrl: 'http://c/x.jpg', trackCount: 905 }
-      })
+        songs: [...ids].reverse().map((id) => ({
+          id, name: '补 ' + id, ar: [{ name: '歌手' + id }], al: { picUrl: 'http://p/' + id + '.jpg' }, dt: 2000,
+        })),
+      }),
     };
+  }
+  if (url.includes('music.163.com/api/v6/playlist/detail')) {
+    if (officialPlaylist) return { ok: true, json: async () => officialPlaylist };
+    // n=1 只拿歌单真名；n=1000 拿曲目。默认模拟未登录拿不全 → 路由降级 Meting。
+    if (/[?&]n=1(?:&|$)/.test(url)) {
+      return {
+        ok: true,
+        json: async () => ({
+          code: 200,
+          playlist: { name: 'Can_0201喜欢的音乐', creator: { nickname: 'Can_0201' }, coverImgUrl: 'http://c/x.jpg', trackCount: 905 }
+        })
+      };
+    }
+    return { ok: true, json: async () => ({ code: 20001, msg: '需要登录' }) };
   }
   // 网易云官方搜索（分页）：回 cloudsearch 形状，字段名与 Meting 节点完全不同
   if (url.includes('music.163.com/api/cloudsearch/pc')) {
@@ -115,8 +141,10 @@ const netFetch = async (url) => {
         pages: [{ cid: 1262792384, page: 1, part: '在百万豪装录音棚大声听 杨丞琳《雨爱》【Hi-res】', duration: 263 }] } })
     };
   }
-  // 其余（Meting 节点）：回一个最小可用的曲目数组（url 带 id，好让 metingStableId 能取到）
-  return { ok: true, json: async () => ([{ id: '1', title: 't', author: 'a', url: 'http://node/1?server=tencent&type=url&id=1', pic: '', lrc: '' }]) };
+  // 其余（Meting 节点）：回最小可用的曲目数组（url 带 id，好让 metingStableId 能取到）
+  return { ok: true, json: async () => (Array.from({ length: metingListTracks }, (_, i) => ({
+    id: String(i + 1), title: 't', author: 'a', url: `http://node/${i + 1}?server=tencent&type=url&id=${i + 1}`, pic: '', lrc: ''
+  }))) };
 };
 
 const storagePath = path.join(dataDir, 'global.json');
@@ -232,6 +260,118 @@ check('playlist-meta-skip-non-netease',
   plRes.body.ok === true && plRes.body.meta === undefined &&
   !netCalls.some((u) => u.includes('music.163.com')),
   JSON.stringify({ body: plRes.body, netCalls }));
+
+/* 9b) netease 官方歌单详情可用：全量曲目 + 直接带 meta，不再补取 v6 真名 */
+officialPlaylist = { code: 200, playlist: {
+  name: 'Can_0201喜欢的音乐', creator: { nickname: 'Can_0201' }, coverImgUrl: 'http://c/x.jpg', trackCount: 2,
+  tracks: [
+    { id: 3341072740, name: '翼をください', artists: [{ name: '林原めぐみ' }], album: { picUrl: 'http://p/a.jpg' }, duration: 371040 },
+    { id: 2, name: '第二首', artists: [{ name: '歌手' }], album: { picUrl: 'http://p/b.jpg' }, duration: 1000 },
+  ],
+} };
+netCalls = [];
+plRes = await GET_PLAYLIST(fakeC({ query: { id: '12881021', server: 'netease' } }));
+check('playlist-official-full',
+  plRes.body.ok === true && plRes.body.tracks.length === 2 &&
+  plRes.body.tracks[0].id === 'netease:3341072740' &&
+  plRes.body.tracks[0].title === '翼をください' && plRes.body.tracks[0].author === '林原めぐみ' &&
+  plRes.body.tracks[0].url.endsWith('/routes/widget/api/music/go/3341072740?server=netease') &&
+  Math.abs(plRes.body.tracks[0].dur - 371.04) < 0.001 &&
+  plRes.body.meta && plRes.body.meta.name === 'Can_0201喜欢的音乐' &&
+  plRes.body.truncated === undefined,
+  JSON.stringify(plRes.body));
+check('playlist-official-no-v6-meta',
+  netCalls.filter((u) => u.includes('/api/v6/playlist/detail')).length === 1 &&
+  netCalls.some((u) => u.includes('/api/v6/playlist/detail?id=12881021&n=1000')),
+  JSON.stringify(netCalls));
+
+/* 9c) 官方曲目数明显少于 trackCount（公开歌单只给前 20 首）：降级 Meting */
+officialPlaylist = { code: 200, playlist: {
+  name: '截断歌单', trackCount: 10,
+  tracks: [{ id: 3341072740, name: '甲', artists: [{ name: 'A' }], album: {}, duration: 1000 }],
+} };
+netCalls = [];
+plRes = await GET_PLAYLIST(fakeC({ query: { id: '12881021', server: 'netease' } }));
+check('playlist-official-truncated-falls-back',
+  plRes.body.ok === true && plRes.body.truncated === true && plRes.body.tracks.length === 1 &&
+  plRes.body.meta && plRes.body.meta.name === '截断歌单' &&
+  netCalls.some((u) => u.includes('type=playlist')),
+  JSON.stringify({ body: plRes.body, netCalls }));
+
+/* 9d) 官方截断而 Meting 更长（公开长歌单官方只给头几首）：取 Meting 全长，截断标记清除 */
+officialPlaylist = { code: 200, playlist: {
+  name: '公开长歌单', trackCount: 30,
+  tracks: Array.from({ length: 2 }, (_, i) => ({ id: 900 + i, name: '官方 ' + i, artists: [{ name: 'A' }], album: {}, duration: 1000 })),
+} };
+metingListTracks = 30;
+netCalls = [];
+plRes = await GET_PLAYLIST(fakeC({ query: { id: '12881021', server: 'netease' } }));
+metingListTracks = 1;
+check('playlist-official-truncated-uses-longer-meting',
+  plRes.body.ok === true && plRes.body.tracks.length === 30 &&
+  plRes.body.tracks[0].title === 't' && plRes.body.truncated === undefined &&
+  plRes.body.meta && plRes.body.meta.name === '公开长歌单' && plRes.body.meta.trackCount === 30,
+  JSON.stringify({ body: plRes.body, netCalls }));
+
+/* 9e) 公开长歌单被 v6 截断（只回 2 首，trackIds 30 个且含重复）：按 trackIds 顺序补齐全长，
+ *     truncated 消失、不重复、不降级 Meting。 */
+const backfillIds = Array.from({ length: 30 }, (_, i) => 900 + i);
+officialPlaylist = { code: 200, playlist: {
+  name: '公开长歌单', creator: { nickname: 'x' }, coverImgUrl: 'http://c/x.jpg', trackCount: 30,
+  tracks: [
+    { id: 901, name: '官方 901', artists: [{ name: 'A' }], album: {}, duration: 1000 },
+    { id: 900, name: '官方 900', artists: [{ name: 'A' }], album: {}, duration: 1000 },
+  ],
+  // 顺序以 trackIds 为准（刻意把 901 放 900 前，并在末尾重复 905）
+  trackIds: [901, 900, 902, ...backfillIds.slice(3), 905].map((id) => ({ id })),
+} };
+netCalls = [];
+plRes = await GET_PLAYLIST(fakeC({ query: { id: '12881021', server: 'netease' } }));
+const filledIds = plRes.body.ok ? plRes.body.tracks.map((t) => t.id) : [];
+check('playlist-official-backfill-full-ordered',
+  plRes.body.ok === true && plRes.body.tracks.length === 30 &&
+  new Set(filledIds).size === 30 &&
+  filledIds[0] === 'netease:901' && filledIds[1] === 'netease:900' && filledIds[2] === 'netease:902' && filledIds[29] === 'netease:929' &&
+  plRes.body.tracks[0].title === '补 901' && plRes.body.tracks[0].author === '歌手901' &&
+  plRes.body.tracks[0].pic === 'http://p/901.jpg' && Math.abs(plRes.body.tracks[0].dur - 2) < 0.001,
+  JSON.stringify(plRes.body));
+check('playlist-official-backfill-no-truncated-and-official-host',
+  plRes.body.ok === true && plRes.body.truncated === undefined && plRes.body.host === 'music.163.com' &&
+  plRes.body.meta && plRes.body.meta.name === '公开长歌单' && plRes.body.meta.trackCount === 30 &&
+  !netCalls.some((u) => u.includes('type=playlist')),
+  JSON.stringify({ body: plRes.body, netCalls }));
+check('playlist-official-backfill-batched-once',
+  netCalls.filter((u) => u.includes('music.163.com/api/v3/song/detail')).length === 1,
+  JSON.stringify(netCalls));
+
+/* 9f) 补齐请求失败：保留截断结果，仍由路由降级 Meting（失败不抛出路由错误）。 */
+songDetailFails = true;
+metingListTracks = 5;
+netCalls = [];
+plRes = await GET_PLAYLIST(fakeC({ query: { id: '12881021', server: 'netease' } }));
+songDetailFails = false;
+metingListTracks = 1;
+check('playlist-official-backfill-failure-falls-back-meting',
+  plRes.body.ok === true && plRes.body.tracks.length === 5 && plRes.body.tracks[0].title === 't' &&
+  plRes.body.truncated === true && plRes.body.meta && plRes.body.meta.name === '公开长歌单' &&
+  netCalls.some((u) => u.includes('music.163.com/api/v3/song/detail')) &&
+  netCalls.some((u) => u.includes('type=playlist')),
+  JSON.stringify({ body: plRes.body, netCalls }));
+officialPlaylist = null;
+
+/* 9g) playlist.json 原子写：POST 后磁盘内容正确，且不留下临时文件。 */
+const atomicTracks = [{ id: 'netease:777', name: '原子写', url: 'http://x/777', list: 'imp:atomic' }];
+netCalls = [];
+plRes = await POST_PLAYLIST(fakeC({ json: { tracks: atomicTracks } }));
+disk = readDisk();
+check('playlist-atomic-write-content',
+  plRes.body.ok === true && disk.length === 1 && disk[0].id === 'netease:777' &&
+  disk[0].name === '原子写' && disk[0].list === 'imp:atomic',
+  JSON.stringify(disk));
+check('playlist-atomic-write-no-leftover-temp',
+  fs.readdirSync(dataDir).filter((x) => x.startsWith('playlist.json.tmp')).length === 0,
+  JSON.stringify(fs.readdirSync(dataDir)));
+officialPlaylist = null;
 
 /* 10) 在线搜索·网易云：改走官方分页接口，但**对外形状必须与走节点时一致**
  *     （results[].{id,title,author,pic,url,lrc} + total）。这是与下游（歌词跨源兜底）的硬约定。 */

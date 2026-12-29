@@ -2190,6 +2190,43 @@
     };
     img.src = withSession(coverSrc(pic));
   }
+  /* 队列封面懒加载：超长歌单（900+ 首）不能一渲染就给每行赋 background-image ——
+   * 那会让浏览器立刻请求/解码上千张封面。只在行进入滚动容器（queueList 自身就是
+   * overflow-y 滚动容器）视口附近才赋值。没有 IntersectionObserver 时退回全量赋值。
+   * 重渲染前 reset 断开旧观察器；cover 变化时 applyCovers 会对当前可见行立刻更新。 */
+  var queueCoverObserver = null;
+  var queueCoverVisible = new Set();
+  var QUEUE_COVER_MARGIN = '200px 0px';
+
+  function applyRowCover(el) {
+    var row = el && el.closest ? el.closest('.q-row') : null;
+    var tr = row ? trackByUid(row.getAttribute('data-uid')) : null;
+    var img = coverImage(tr ? (tr.pic || '') : '');
+    if (el._hanakoCoverImg !== img) {
+      el._hanakoCoverImg = img;
+      el.style.backgroundImage = img;
+    }
+  }
+  function resetQueueCoverObserver() {
+    if (queueCoverObserver) queueCoverObserver.disconnect();
+    queueCoverVisible.clear();
+  }
+  function ensureQueueCoverObserver() {
+    if (!window.IntersectionObserver) return null;
+    if (queueCoverObserver) return queueCoverObserver;
+    queueCoverObserver = new IntersectionObserver(function (entries) {
+      for (var i = 0; i < entries.length; i++) {
+        var entry = entries[i], el = entry.target;
+        if (entry.isIntersecting) {
+          queueCoverVisible.add(el);
+          applyRowCover(el);
+        } else {
+          queueCoverVisible.delete(el);
+        }
+      }
+    }, { root: queueList, rootMargin: QUEUE_COVER_MARGIN });
+    return queueCoverObserver;
+  }
   function applyCovers() {
     var t = currentTrack();
     var pic = t && t.pic ? t.pic : '';
@@ -2201,11 +2238,25 @@
     /* 晕开层：同一张封面的模糊放大副本（取色失败时的兜底） */
     $('coverHaze').style.backgroundImage = coverUrlOnly(pic);
     probeCover(pic);
-    var rows = queueList.querySelectorAll('.q-row');
+    var obs = ensureQueueCoverObserver();
+    if (!obs) {
+      var allRows = queueList.querySelectorAll('.q-row');
+      for (var ai = 0; ai < allRows.length; ai++) {
+        var allTr = trackByUid(allRows[ai].getAttribute('data-uid'));
+        var allEl = allRows[ai].querySelector('.q-cover');
+        if (allEl && allTr) allEl.style.backgroundImage = coverImage(allTr.pic || '');
+      }
+      return;
+    }
+    queueCoverVisible.forEach(function (el) {
+      if (el.isConnected) applyRowCover(el);
+    });
+    var rows = queueList.querySelectorAll('.q-row .q-cover');
     for (var i = 0; i < rows.length; i++) {
-      var tr = trackByUid(rows[i].getAttribute('data-uid'));
-      var el = rows[i].querySelector('.q-cover');
-      if (el && tr) el.style.backgroundImage = coverImage(tr.pic || '');
+      if (!rows[i]._hanakoCoverObserved) {
+        rows[i]._hanakoCoverObserved = true;
+        obs.observe(rows[i]);
+      }
     }
   }
 
@@ -2545,6 +2596,7 @@
     if (!html) html = queueSearchText(queueSearchQuery)
       ? '<li class="q-empty q-guide"><p class="q-guide-text">没有匹配的歌曲</p><p class="q-guide-hint">换个歌名或歌手试试，或清空搜索</p></li>'
       : emptyGuide();
+    resetQueueCoverObserver();
     queueList.innerHTML = html;
     applyCovers();
     var n = vis.length;

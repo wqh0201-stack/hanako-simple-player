@@ -4,9 +4,10 @@
 [`AGENTS.md`](../../AGENTS.md)，版本流水在 [`docs/CHANGELOG.md`](../CHANGELOG.md)，
 本文只负责**指路**。
 
-## 当前待实现：Touch Bar 横条
+## 已完成：Touch Bar 横条（第四形态）
 
-- [接力任务书](../TASK-touchbar-responsive-player.md)：2026-10-15 用户确认的新浅横条视觉、交互、离散断点动画与验收清单；尚未实现。
+- 已实现并发布：`cdc2f5f`（build 1003131726，1.1.7）；后续 `f5c60c4` 修交互与高度自适应、`618ca9f` 修横条歌词双行。
+- [历史任务书](../TASK-touchbar-responsive-player.md)：2026-10-15 的确认稿，仅作背景参考，**其中「尚未实现」的状态已过期**。
 - [视觉参考](refs/touchbar-2026-10-15/README.md)：三张最终参考 + 四张早期稿，原始 PNG 与校验清单已落盘。
 
 该任务只在新增横条范围内补充/覆盖旧 UI 契约，其他布局继续以现有契约为准。
@@ -53,6 +54,7 @@
 | [FIX-BILI-COVER-COPY.md](handoffs/FIX-BILI-COVER-COPY.md) | B站封面防盗链 + 复制歌名同步化 |
 | [ARTIST-SEARCH-DONE.md](handoffs/ARTIST-SEARCH-DONE.md) | 点歌手名直接搜这位歌手 |
 | [PLAYLIST-SEARCH-PREPEND.md](handoffs/PLAYLIST-SEARCH-PREPEND.md) | 当前歌单搜索 + 新增置顶 |
+| [LONG-PLAYLIST-IMPORT-DONE.md](handoffs/LONG-PLAYLIST-IMPORT-DONE.md) | 超长网易云歌单导入（官方 v6 + trackIds 补齐 + Meting 最长 + 原子写 + 队列封面懒加载，build 1003131828） |
 | [REFINE-DONE-LISTS.md](handoffs/REFINE-DONE-LISTS.md) | 多歌单 + 本地固定文件夹 + 夜间兜底 |
 | [REFINE-DONE-LISTS-2.md](handoffs/REFINE-DONE-LISTS-2.md) | 四项拍板 + 拖拽生命周期修复 |
 | [REFINE-DONE-LISTS-3.md](handoffs/REFINE-DONE-LISTS-3.md) | 歌单管理体验（落点 / 队列菜单 / 最近播放） |
