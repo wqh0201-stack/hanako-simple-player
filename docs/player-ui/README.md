@@ -41,6 +41,7 @@
 | [WIRING-DONE.md](handoffs/WIRING-DONE.md) | 原型 → 生产 `ui/` 融合完成记录 |
 | [MARKET-ENROLL-1.0.0.md](handoffs/MARKET-ENROLL-1.0.0.md) | 1.0.0 市场登记流程 |
 | [RELEASE-1.2.1.md](handoffs/RELEASE-1.2.1.md) | 1.2.1 stable Release、自测范围、zip 哈希与市场 PR #91 登记记录 |
+| [RELEASE-1.3.1.md](handoffs/RELEASE-1.3.1.md) | 1.3.1 stable Release、超长歌单导入、zip 哈希与市场 PR #254 登记记录 |
 
 ### 音源 / 导入 / 歌单
 | 文件 | 一句话 |
