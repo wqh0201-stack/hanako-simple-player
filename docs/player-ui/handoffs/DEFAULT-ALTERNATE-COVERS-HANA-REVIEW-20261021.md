@@ -37,7 +37,7 @@
 
 ## 运行时包与边界
 
-位置：`/Volumes/SSD/hanadesk/OH-媒体库/小花音乐播放器/专辑封面选择试用-1003131815/hanako-simple-player`
+位置：`/Volumes/SSD/hanadesk/OH-媒体库/06-界面与产品研究/小花音乐播放器/专辑封面选择试用-1003131815/hanako-simple-player`
 
 - 34个文件，共1,613,146字节；同级`package-sha256.json`记录逐文件SHA-256。
 - 显式包含manifest、index、package、LICENSE、README、assets/lib/ui整包，以及5个运行时工具play/list-music/bind-banner/create-list/search-music。

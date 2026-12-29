@@ -38,7 +38,7 @@
 
 ## 打包与官方检查
 
-包：`/Volumes/SSD/hanadesk/OH-媒体库/小花音乐播放器/歌手优先与统一编辑试用-1003131822/hanako-simple-player`
+包：`/Volumes/SSD/hanadesk/OH-媒体库/06-界面与产品研究/小花音乐播放器/歌手优先与统一编辑试用-1003131822/hanako-simple-player`
 
 34个文件，1,680,437字节；同级`package-sha256.json`为逐文件hash。显式复制运行时9项及5个工具，ui/lib/assets整包，未读入OH-Works/测试/文档，不含符号链接。manifest与不可变1817包逐字节相同，无新增权限/域名/依赖。
 

@@ -33,7 +33,7 @@
 
 ## 包
 
-`/Volumes/SSD/hanadesk/OH-媒体库/小花音乐播放器/B站涟漪只读诊断-1003131823/hanako-simple-player`
+`/Volumes/SSD/hanadesk/OH-媒体库/06-界面与产品研究/小花音乐播放器/B站涟漪只读诊断-1003131823/hanako-simple-player`
 
 34文件，1,689,196字节；同级package-sha256.json记录文件hash与相对1822的4个差异。显式打包运行时，无测试/文档/OH-Works或符号链接。
 

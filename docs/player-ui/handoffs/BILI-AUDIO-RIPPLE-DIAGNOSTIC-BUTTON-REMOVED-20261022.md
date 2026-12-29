@@ -17,7 +17,7 @@
 
 ## 与 1823 运行时基线的差异（逐文件核过）
 
-基线：`/Volumes/SSD/hanadesk/OH-媒体库/小花音乐播放器/B站涟漪只读诊断-1003131823/hanako-simple-player`
+基线：`/Volumes/SSD/hanadesk/OH-媒体库/06-界面与产品研究/小花音乐播放器/B站涟漪只读诊断-1003131823/hanako-simple-player`
 
 ```
 index.html        5 行变化（按钮 3 行 + 构建号）

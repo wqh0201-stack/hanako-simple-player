@@ -33,7 +33,7 @@
 
 改为生成名称正确的纯运行时目录：
 
-`/Volumes/SSD/hanadesk/OH-媒体库/应用构建/小花音乐播放器/1003131782/hanako-simple-player`
+`/Volumes/SSD/hanadesk/OH-媒体库/06-界面与产品研究/应用构建/小花音乐播放器/1003131782/hanako-simple-player`
 
 包含完整 `ui/`、`lib/`、入口、manifest、package、assets、许可证/README 和 5 个 runtime tools。排除 `.git`、docs、测试/构建脚本及用户 `OH-Works/` 截图。没有复制生产 app-data。
 
@@ -108,7 +108,7 @@
 
 ## 1003131785 正式安装审核（待用户确认）
 
-纯运行时目录：`/Volumes/SSD/hanadesk/OH-媒体库/应用构建/小花音乐播放器/1003131785/hanako-simple-player`。
+纯运行时目录：`/Volumes/SSD/hanadesk/OH-媒体库/06-界面与产品研究/应用构建/小花音乐播放器/1003131785/hanako-simple-player`。
 
 - UI/后端/运行时工具整包；不含用户截图、docs、测试、.git、生产 app-data。
 - 官方静态校验：**0 errors / 1 warning**（仅动态资源无法由静态证明），exit 0。
